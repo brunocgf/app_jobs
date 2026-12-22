@@ -36,6 +36,6 @@ def call_model(user_prompt: str, system_prompt: str, model: str) -> str:
 # Press the green button in the gutter to run the script.
 if __name__ == '__main__':
 
-    SYSTEM = load_instructions("instructions.md")
+    SYSTEM = load_instructions("prompts/shared.md")
     answer = call_model('What time is it?', SYSTEM, model='claude-haiku-5-5')
     print(answer)

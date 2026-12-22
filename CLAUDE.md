@@ -15,7 +15,9 @@ An AI multi-agent job search tool (see `README.md`). Planned agent responsibilit
 
 ## Agent prompts
 
-`instructions.md` holds the system prompt for the CV-tailoring agent. Its constraints are product requirements, not style suggestions. Any code that generates CVs or cover letters must keep them:
+Prompts live in `prompts/`: `shared.md` (common instructions, loaded by `main.py`), `cv_tailor.md` and `cover_letter.md` (one per subagent). The job-finder agent is on hold for now. Agent inputs go in `data/input/` (`cv/`, `job_descriptions/`) and results in `data/output/` (`tailored_cvs/`, `cover_letters/`). Their contents are git-ignored (personal data).
+
+The prompts' constraints are product requirements, not style suggestions. Any code that generates CVs or cover letters must keep them:
 - Use only facts already in the candidate's CV. Never invent experience, skills, or credentials.
 - Mirror job-description terminology only where it's truthful.
 - Output clean Markdown (headings and bullets, **no tables**).

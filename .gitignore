@@ -1,2 +1,8 @@
 .idea
 .env
+
+# Personal data: keep folders, ignore contents
+data/input/**
+data/output/**
+!data/**/
+!data/**/.gitkeep
