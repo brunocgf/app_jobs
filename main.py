@@ -2,7 +2,10 @@ from pathlib import Path
 
 import asyncio
 import anthropic
-from claude_agent_sdk import query, ClaudeAgentOptions, AssistantMessage, ResultMessage
+from claude_agent_sdk import (
+    query, tool, create_sdk_mcp_server,
+    ClaudeAgentOptions, AssistantMessage, ResultMessage, TextBlock,
+)
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -55,7 +58,7 @@ def tailor_cv(cv_path: str, jd_path: str, model: str = MODEL) -> Path:
     cv = Path(cv_path).read_text()
     jd = Path(jd_path).read_text()
 
-    system = load_instructions("prompts/shared.md", "prompts/cv_tailor.md")
+    system = load_instructions("prompts/cv_tailor.md")
     user_prompt = (
         f"<cv>\n{cv}\n</cv>\n\n"
         f"<job_description>\n{jd}\n</job_description>\n\n"
@@ -70,6 +73,41 @@ def tailor_cv(cv_path: str, jd_path: str, model: str = MODEL) -> Path:
     return out_path
 
 
+@tool(
+    "tailor_cv",
+    "Tailor a CV to a job description and save it as Markdown.",
+    {"cv_path": str, "jd_path": str},
+)
+async def tailor_cv_tool(args):
+    path = await asyncio.to_thread(tailor_cv, args["cv_path"], args["jd_path"])
+    return {"content": [{"type": "text", "text": f"Saved tailored CV to {path}"}]}
+
+
+cv_server = create_sdk_mcp_server(name="cv", tools=[tailor_cv_tool])
+
+
+async def run_agent(prompt: str) -> None:
+    """Runs an agent whose only tool is tailor_cv."""
+    system_prompt = load_instructions("prompts/shared.md")
+    options = ClaudeAgentOptions(
+        system_prompt=system_prompt,
+        tools=[],  # no built-in tools (Bash, Read, Edit, ...)
+        mcp_servers={"cv": cv_server},
+        allowed_tools=["mcp__cv__tailor_cv"],
+        model=MODEL,
+        max_turns=3,
+    )
+
+    async for message in query(prompt=prompt, options=options):
+        if isinstance(message, AssistantMessage):
+            for block in message.content:
+                if isinstance(block, TextBlock):
+                    print(block.text)
+        elif isinstance(message, ResultMessage):
+            print(f"Done. Cost: ${message.total_cost_usd or 0:.4f}")
+
+
 if __name__ == '__main__':
-    path = tailor_cv("data/input/cv/resume.md", "data/input/job_descriptions/job_description.txt")
-    print(f"Tailored CV saved to {path}")
+    asyncio.run(run_agent(
+        "Tailor data/input/cv/resume.md to data/input/job_descriptions/job_description.txt"
+    ))
