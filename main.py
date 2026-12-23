@@ -1,10 +1,13 @@
 from pathlib import Path
 
+import asyncio
 import anthropic
+from claude_agent_sdk import query, ClaudeAgentOptions, AssistantMessage, ResultMessage
 from dotenv import load_dotenv
 load_dotenv()
 
 OUTPUT_CV_DIR = Path("data/output/tailored_cvs")
+MODEL = "claude-haiku-5-5"
 
 
 def load_instructions(*names: str) -> str:
@@ -43,7 +46,7 @@ def call_model(user_prompt: str, system_prompt: str, model: str, effort: str = "
     return "\n".join(block.text for block in response.content if block.type == "text")
 
 
-def tailor_cv(cv_path: str, jd_path: str, model: str = "claude-opus-5-5") -> Path:
+def tailor_cv(cv_path: str, jd_path: str, model: str = MODEL) -> Path:
     """Tailors the CV to the job description and saves it as Markdown.
 
     Returns:
